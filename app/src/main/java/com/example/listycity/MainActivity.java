@@ -1,10 +1,6 @@
 package com.example.listycity;
 
 import android.os.Bundle;
-import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ListView;
 
 import androidx.activity.EdgeToEdge;
@@ -13,13 +9,16 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import java.util.ArrayList;
-import java.util.Arrays;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
-public class MainActivity extends AppCompatActivity {
+import java.util.ArrayList;
+
+public class MainActivity extends AppCompatActivity
+        implements AddCityFragment.AddCityDialogListener {
+
     ListView cityList;
-    ArrayAdapter<String> cityAdapter;
-    ArrayList<String> dataList;
+    CityArrayAdapter cityAdapter;
+    ArrayList<City> dataList;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,40 +26,65 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
-
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
 
-        // Initialize UI components
         cityList = findViewById(R.id.city_list);
-        EditText addCityEditText = findViewById(R.id.add_city_editText);
-        Button addCityButton = findViewById(R.id.add_city_button);
+        FloatingActionButton addCityButton = findViewById(R.id.button_add_city);
 
-        String[] cities = {"Karachi", "Lahore", "Islamabad", "Hyderabad", "Multan", "Gujranwala", "Faisalabad", "Sukkur", "Peshawar", "Quetta"};
-        dataList = new ArrayList<>(Arrays.asList(cities));
+        // Initial data
+        String[] cities = {
+                "Karachi", "Lahore", "Islamabad", "Hyderabad",
+                "Multan", "Gujranwala", "Faisalabad",
+                "Sukkur", "Peshawar", "Quetta"
+        };
 
-        cityAdapter = new ArrayAdapter<>(this, R.layout.content, dataList);
+        String[] provinces = {
+                "Sindh", "Punjab", "Federal", "Sindh",
+                "Punjab", "Punjab", "Punjab",
+                "Sindh", "KPK", "Balochistan"
+        };
+
+        dataList = new ArrayList<>();
+        for (int i = 0; i < cities.length; i++) {
+            dataList.add(new City(cities[i], provinces[i]));
+        }
+
+        cityAdapter = new CityArrayAdapter(this, dataList);
         cityList.setAdapter(cityAdapter);
 
-        addCityButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String cityName = addCityEditText.getText().toString().trim();
-                if (!cityName.isEmpty()) {
-                    dataList.add(cityName);
-                    cityAdapter.notifyDataSetChanged();
-                    addCityEditText.setText("");
-                }
-            }
+        // Click to edit
+        cityList.setOnItemClickListener((parent, view, position, id) -> {
+            City selectedCity = dataList.get(position);
+            AddCityFragment.newInstance(selectedCity, position).show(getSupportFragmentManager(), "EDIT_CITY");
         });
 
+        // Long click to delete
         cityList.setOnItemLongClickListener((parent, view, position, id) -> {
             dataList.remove(position);
             cityAdapter.notifyDataSetChanged();
             return true;
         });
+
+        // FloatingActionButton click listener to add
+        addCityButton.setOnClickListener(v -> {
+            AddCityFragment fragment = new AddCityFragment();
+            fragment.show(getSupportFragmentManager(), "ADD_CITY");
+        });
+    }
+
+    @Override
+    public void addCity(City city) {
+        dataList.add(city);
+        cityAdapter.notifyDataSetChanged();
+    }
+
+    @Override
+    public void updateCity(City city, int position) {
+        dataList.set(position, city);
+        cityAdapter.notifyDataSetChanged();
     }
 }
